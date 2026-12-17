@@ -7,6 +7,7 @@ txCache/
 publisher.jar
 fhir-ig-publisher.jar
 fsh-generated/
+Requirements-fromNarrative.json
 
 # Node modules
 node_modules/

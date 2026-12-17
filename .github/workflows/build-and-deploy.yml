@@ -29,13 +29,14 @@ jobs:
         with:
           node-version: 20
 
+      - uses: oven-sh/setup-bun@v2
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 3.3
 
       # Install dependencies
       - run: gem install jekyll
-      - run: npm install
       - run: npm install -g fsh-sushi
       - run: npm --prefix scripts install
 
@@ -57,27 +58,31 @@ jobs:
       # Copy call decks (HTML + slide images) into output/decks/
       - name: Collect decks
         run: |
-          mkdir -p output/decks
-          for dir in calls/*/; do
-            call_name=$(basename "$dir")
-            [ "$call_name" = "deck-to-slides" ] && continue
-            if [ -f "$dir/deck.html" ]; then
-              mkdir -p "output/decks/${call_name}/slides"
-              cp "$dir/deck.html" "output/decks/${call_name}/index.html"
-              cp "$dir"/slides/* "output/decks/${call_name}/slides/" 2>/dev/null || true
-              [ -f "$dir/deck.pptx" ] && cp "$dir/deck.pptx" "output/decks/${call_name}/deck.pptx"
-            fi
-          done
-          # Deck index page
-          cat > output/decks/index.html << 'EOHTML'
-          <!DOCTYPE html><html><head><meta charset="utf-8"><title>Presentation Decks</title></head>
-          <body><h1>Presentation Decks</h1><ul>
-          EOHTML
-          for dir in output/decks/*/; do
-            name=$(basename "$dir")
-            echo "<li><a href=\"${name}/\">${name}</a></li>" >> output/decks/index.html
-          done
-          echo '</ul></body></html>' >> output/decks/index.html
+          if [ -d calls ]; then
+            mkdir -p output/decks
+            for dir in calls/*/; do
+              [ -d "$dir" ] || continue
+              call_name=$(basename "$dir")
+              [ "$call_name" = "deck-to-slides" ] && continue
+              if [ -f "$dir/deck.html" ]; then
+                mkdir -p "output/decks/${call_name}/slides"
+                cp "$dir/deck.html" "output/decks/${call_name}/index.html"
+                cp "$dir"/slides/* "output/decks/${call_name}/slides/" 2>/dev/null || true
+                [ -f "$dir/deck.pptx" ] && cp "$dir/deck.pptx" "output/decks/${call_name}/deck.pptx"
+              fi
+            done
+            # Deck index page
+            cat > output/decks/index.html << 'EOHTML'
+            <!DOCTYPE html><html><head><meta charset="utf-8"><title>Presentation Decks</title></head>
+            <body><h1>Presentation Decks</h1><ul>
+            EOHTML
+            for dir in output/decks/*/; do
+              [ -d "$dir" ] || continue
+              name=$(basename "$dir")
+              echo "<li><a href=\"${name}/\">${name}</a></li>" >> output/decks/index.html
+            done
+            echo '</ul></body></html>' >> output/decks/index.html
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

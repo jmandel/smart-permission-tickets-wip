@@ -93,32 +93,33 @@ scripts/
   bundle-context.ts             Bundles selected project context into one XML stream
 sushi-config.yaml               IG configuration (id, canonical, status, version, FHIR version)
 ig.ini                          IG Publisher entry point
-_genonce.sh                     One-shot SUSHI + IG Publisher build script
-_updatePublisher.sh             Downloads the IG Publisher jar on demand
 ```
 
 The canonical Zod schema for the specification lives in [scripts/permission-ticket-schema.ts](scripts/permission-ticket-schema.ts). A compact, human-readable TypeScript view of the same model lives beside it in [scripts/permission-ticket-types.ts](scripts/permission-ticket-types.ts). The sync script copies that TypeScript file into the IG include path and regenerates the JSON Schemas, snippet includes, and signed example tickets.
 
 ## Building the IG
 
-Prerequisites: Bun (for all local scripts and dependency installs), Java 17 (for the IG Publisher), [SUSHI](https://fshschool.org/docs/sushi/) (`fsh-sushi`, installed by `bun install` at the root), and Ruby 3.3 with `jekyll` (for the IG template). The build script downloads the IG Publisher jar on first run.
+Prerequisites: Bun (for local scripts), Java 17 (for the IG Publisher), [SUSHI](https://fshschool.org/docs/sushi/) (`npm install -g fsh-sushi`, v3.21+), and Ruby 3.3 with `jekyll` (for the IG template).
 
 ```bash
-# Install spec dependencies (fsh-sushi, zod)
-bun install
-
 # Install the helpers under scripts/ (snippet sync, example signing)
-(cd scripts && bun install)
+npm --prefix scripts install
 
-# Regenerate snippets, run SUSHI, and run the IG Publisher in one shot
-./_genonce.sh
+# Regenerate snippets, sign example tickets, and run SUSHI
+(cd scripts && bun run sync-spec-snippets && bun run generate)
+sushi .
+
+# Download the latest IG Publisher jar (if not already present) and build
+mkdir -p input-cache
+curl -L https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar -o input-cache/publisher.jar
+JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 java -jar input-cache/publisher.jar -ig .
 ```
 
-`./_genonce.sh` runs `(cd scripts && bun run sync-spec-snippets)` to regenerate the prose snippets, JSON Schemas, and copied TypeScript include file, then `(cd scripts && bun run generate)` to re-sign the example tickets and refresh their published includes, then `sushi .`, then `./_updatePublisher.sh` (which fetches `input-cache/publisher.jar` if missing), and finally `java -jar input-cache/publisher.jar -ig .`. The rendered IG is written to `output/`.
+The rendered IG is written to `output/`.
 
 Continuous build preview: **<https://build.fhir.org/ig/jmandel/smart-permission-tickets-wip/>**.
 
-CI mirrors this pipeline: [`.github/workflows/build-and-deploy.yml`](.github/workflows/build-and-deploy.yml) builds the IG on every push to `main` and publishes it to GitHub Pages. The workflow provisions Java 17, Node 20, Ruby 3.3 with `jekyll`, `fsh-sushi`, and the FHIR IG Publisher jar.
+CI mirrors this pipeline: [`.github/workflows/build-and-deploy.yml`](.github/workflows/build-and-deploy.yml) builds the IG on every push to `main` and publishes it to GitHub Pages. The workflow provisions Java 17, Node 20, Bun, Ruby 3.3 with `jekyll`, `fsh-sushi`, and the FHIR IG Publisher jar.
 
 ## Where the spec lives
 
