@@ -1,0 +1,8 @@
+{% assign redirect_target = localPage %}
+{% case localPage %}
+  {% when 'fhir-resources.html' %}{% assign redirect_target = 'smart-scopes.html' %}
+  {% when 'oidf-issuers.html' %}{% assign redirect_target = 'proposal-002-oidf-issuers.html' %}
+  {% when 'use-cases.html' %}{% assign redirect_target = 'use-case-catalog.html' %}
+  {% when 'conformance.html' or 'developer.html' or 'lifecycle.html' or 'problem.html' or 'proposal-004-app-issued-tickets.html' or 'proposal-004-continuation-credentials.html' or 'proposal-004-embedded-identity-evidence.html' or 'quickstart.html' or 'security-considerations.html' or 'solution.html' or 'specification.html' %}{% assign redirect_target = 'index.html' %}
+{% endcase %}
+    <meta http-equiv="refresh" content="0; url=https://build.fhir.org/ig/argonautproject/smart-permission-tickets/{{ redirect_target }}"/>

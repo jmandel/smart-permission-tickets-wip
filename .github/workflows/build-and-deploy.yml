@@ -1,4 +1,4 @@
-name: Build IG and Deploy to GitHub Pages
+name: Build Redirect IG and Deploy to GitHub Pages
 
 on:
   push:
@@ -29,57 +29,27 @@ jobs:
         with:
           node-version: 20
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 3.3
 
-      # Install dependencies
-      - run: gem install jekyll
-      - run: npm install -g fsh-sushi
-      - run: npm --prefix scripts install
+      - name: Install SUSHI and Jekyll
+        run: |
+          gem install jekyll --no-document
+          npm install -g fsh-sushi
 
-      # Sync spec snippets + run SUSHI
-      - run: npm --prefix scripts run sync-spec-snippets
-      - run: sushi .
-
-      # Download and run FHIR IG Publisher
       - name: Download IG Publisher
         run: |
           mkdir -p input-cache
-          curl -L https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar -o input-cache/publisher.jar
+          curl -sL https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar -o input-cache/publisher.jar
 
       - name: Run IG Publisher
         run: java -jar input-cache/publisher.jar -ig .
         env:
           JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
 
-      # Copy call decks (HTML + slide images) into output/decks/
-      - name: Collect decks
-        run: |
-          if [ -d calls ]; then
-            mkdir -p output/decks
-            for dir in calls/*/; do
-              [ -d "$dir" ] || continue
-              call_name=$(basename "$dir")
-              [ "$call_name" = "deck-to-slides" ] && continue
-              if [ -f "$dir/deck.html" ]; then
-                mkdir -p "output/decks/${call_name}/slides"
-                cp "$dir/deck.html" "output/decks/${call_name}/index.html"
-                cp "$dir"/slides/* "output/decks/${call_name}/slides/" 2>/dev/null || true
-                [ -f "$dir/deck.pptx" ] && cp "$dir/deck.pptx" "output/decks/${call_name}/deck.pptx"
-              fi
-            done
-            # Deck index page
-            printf '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presentation Decks</title></head>\n<body><h1>Presentation Decks</h1><ul>\n' > output/decks/index.html
-            for dir in output/decks/*/; do
-              [ -d "$dir" ] || continue
-              name=$(basename "$dir")
-              echo "<li><a href=\"${name}/\">${name}</a></li>" >> output/decks/index.html
-            done
-            echo '</ul></body></html>' >> output/decks/index.html
-          fi
+      - name: Add 404 catch-all redirect
+        run: cp .github/404.html output/404.html
 
       - uses: actions/upload-pages-artifact@v3
         with:
