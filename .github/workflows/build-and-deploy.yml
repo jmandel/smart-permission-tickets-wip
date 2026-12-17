@@ -72,10 +72,7 @@ jobs:
               fi
             done
             # Deck index page
-            cat > output/decks/index.html << 'EOHTML'
-            <!DOCTYPE html><html><head><meta charset="utf-8"><title>Presentation Decks</title></head>
-            <body><h1>Presentation Decks</h1><ul>
-            EOHTML
+            printf '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presentation Decks</title></head>\n<body><h1>Presentation Decks</h1><ul>\n' > output/decks/index.html
             for dir in output/decks/*/; do
               [ -d "$dir" ] || continue
               name=$(basename "$dir")
